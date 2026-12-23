@@ -1,20 +1,37 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { api, apiError } from '../api.js';
-import { filterRecipes } from '../filterRecipes.js';
+import { recipeQuery } from '../recipeQuery.js';
 import RecipeCard from '../components/RecipeCard.vue';
 
 const recipes = ref([]);
 const loading = ref(true);
 const error = ref('');
 const filters = reactive({ query: '', type: '', difficulty: '', ingredient: '' });
-const visibleRecipes = computed(() => filterRecipes(recipes.value, filters));
 
-onMounted(async () => {
-  try { recipes.value = (await api.get('/recipes')).data; }
-  catch (cause) { error.value = apiError(cause); }
-  finally { loading.value = false; }
-});
+// при изменении формы отменяем предыдущий запрос и передаём фильтры в axios
+watch(filters, (values, previous, onCleanup) => {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const timer = setTimeout(async () => {
+    loading.value = true;
+    error.value = '';
+    try {
+      const params = recipeQuery(values);
+      const { data } = await api.get('/recipes', { params, signal });
+      if (!signal.aborted) recipes.value = data;
+    } catch (cause) {
+      if (!signal.aborted) error.value = apiError(cause);
+    } finally {
+      if (!signal.aborted) loading.value = false;
+    }
+  }, previous ? 250 : 0);
+
+  onCleanup(() => {
+    clearTimeout(timer);
+    controller.abort();
+  });
+}, { immediate: true });
 
 function resetFilters() {
   Object.assign(filters, { query: '', type: '', difficulty: '', ingredient: '' });
@@ -38,7 +55,7 @@ function resetFilters() {
     <div class="search-layout">
       <form class="panel" role="search" @submit.prevent>
         <h3>Фильтры</h3>
-        <label class="form-label" for="query">Название или ингредиент</label>
+        <label class="form-label" for="query">Поиск по рецепту</label>
         <input id="query" v-model="filters.query" class="form-control mb-3" type="search" placeholder="Например, йогурт">
         <label class="form-label" for="type">Тип блюда</label>
         <select id="type" v-model="filters.type" class="form-select mb-3">
@@ -56,8 +73,8 @@ function resetFilters() {
         <p v-if="loading" class="result-info" role="status">Загружаем рецепты...</p>
         <p v-else-if="error" class="error-state" role="alert">{{ error }}</p>
         <template v-else>
-          <p class="result-info" role="status" aria-live="polite">Найдено рецептов: {{ visibleRecipes.length }}</p>
-          <div v-if="visibleRecipes.length" class="recipe-grid"><RecipeCard v-for="recipe in visibleRecipes" :key="recipe.id" :recipe="recipe" /></div>
+          <p class="result-info" role="status" aria-live="polite">Найдено рецептов: {{ recipes.length }}</p>
+          <div v-if="recipes.length" class="recipe-grid"><RecipeCard v-for="recipe in recipes" :key="recipe.id" :recipe="recipe" /></div>
           <p v-else class="empty-state">По этим условиям рецепты не найдены. Попробуйте изменить фильтры.</p>
         </template>
       </div>

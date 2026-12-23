@@ -28,10 +28,11 @@ function requireLogin() {
 }
 
 async function refreshSocial() {
-  const id = recipe.value.id;
-  const author = encodeURIComponent(recipe.value.author);
+  const { id, author } = recipe.value;
   const [savedResponse, likesResponse, followsResponse] = await Promise.all([
-    api.get(`/favorites?recipeId=${id}`), api.get(`/likes?recipeId=${id}`), api.get(`/follows?author=${author}`),
+    api.get('/favorites', { params: { recipeId: id } }),
+    api.get('/likes', { params: { recipeId: id } }),
+    api.get('/follows', { params: { author } }),
   ]);
   favorites.value = savedResponse.data;
   likes.value = likesResponse.data;
@@ -39,7 +40,7 @@ async function refreshSocial() {
 }
 
 async function refreshComments() {
-  comments.value = (await api.get(`/comments?recipeId=${recipe.value.id}`)).data;
+  comments.value = (await api.get('/comments', { params: { recipeId: recipe.value.id } })).data;
 }
 
 async function loadRecipe() {

@@ -19,14 +19,16 @@ const form = reactive({ title: '', type: 'основное', difficulty: 'лег
 onMounted(async () => {
   try {
     const id = auth.user.value.id;
-    const [person, favorites, follows, recipes] = await Promise.all([
-      api.get(`/users/${id}`), api.get(`/favorites?userId=${id}`),
-      api.get(`/follows?userId=${id}`), api.get('/recipes'),
+    // сервер сразу возвращает публикации профиля и сохранённые рецепты
+    const [person, favorites, follows] = await Promise.all([
+      api.get(`/users/${id}`, { params: { _embed: 'recipes' } }),
+      api.get('/favorites', { params: { userId: id, _expand: 'recipe' } }),
+      api.get('/follows', { params: { userId: id } }),
     ]);
     profile.value = person.data;
-    saved.value = favorites.data.map((item) => recipes.data.find((recipe) => recipe.id === item.recipeId)).filter(Boolean);
+    saved.value = favorites.data.map((item) => item.recipe).filter(Boolean);
     following.value = follows.data;
-    publications.value = recipes.data.filter((recipe) => recipe.userId === id);
+    publications.value = person.data.recipes;
   } catch (cause) {
     if (cause.response?.status === 401) { auth.logout(); await router.replace('/login'); }
     else error.value = apiError(cause);
