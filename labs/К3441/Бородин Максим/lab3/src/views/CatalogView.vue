@@ -1,4 +1,5 @@
 <script setup>
+import SpriteIcon from '../components/SpriteIcon.vue';
 import { reactive, ref, watch } from 'vue';
 import { api, apiError } from '../api.js';
 import { recipeQuery } from '../recipeQuery.js';
@@ -45,7 +46,7 @@ function resetFilters() {
         <span class="eyebrow">Готовим вместе</span>
         <h1>Рецепты, к которым хочется возвращаться</h1>
         <p>Ищите идеи для завтрака, обеда и ужина, сохраняйте любимое и делитесь впечатлениями.</p>
-        <a class="btn btn-primary btn-lg" href="#recipes">Найти рецепт</a>
+        <a class="btn btn-primary btn-lg" href="#recipes"><SpriteIcon name="search" />Найти рецепт</a>
       </div>
       <div class="hero-art"><img src="/assets/pasta.png" alt="Паста с томатами и базиликом"></div>
     </div>

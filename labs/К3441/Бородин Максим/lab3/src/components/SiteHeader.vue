@@ -1,4 +1,5 @@
 <script setup>
+import SpriteIcon from './SpriteIcon.vue';
 import { useAuth } from '../composables/useAuth.js';
 import { useTheme } from '../composables/useTheme.js';
 
@@ -14,11 +15,11 @@ const { theme, toggleTheme } = useTheme();
         <div class="nav-links">
           <RouterLink class="nav-link" to="/">Рецепты</RouterLink>
           <RouterLink class="nav-link" to="/recipes/1">Рецепт дня</RouterLink>
-          <RouterLink class="nav-link" to="/profile">Мой профиль</RouterLink>
+          <RouterLink class="nav-link" to="/profile"><SpriteIcon name="user" />Мой профиль</RouterLink>
         </div>
         <div class="nav-actions">
-          <button class="btn btn-outline-primary btn-sm" type="button" :aria-label="theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'" :aria-pressed="theme === 'dark'" @click="toggleTheme">
-            <svg class="icon" aria-hidden="true"><use href="/assets/sprite.svg#moon" /></svg>Тема
+          <button class="btn btn-outline-primary btn-sm" type="button" :aria-label="theme === 'dark' ? 'Тема. Включить светлую' : 'Тема. Включить тёмную'" :aria-pressed="theme === 'dark'" @click="toggleTheme">
+            <SpriteIcon name="moon" />Тема
           </button>
           <span v-if="user" class="small">{{ user.name || user.email }}</span>
           <template v-else>

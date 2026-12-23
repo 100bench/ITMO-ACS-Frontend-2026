@@ -1,4 +1,5 @@
 <script setup>
+import SpriteIcon from '../components/SpriteIcon.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, apiError } from '../api.js';
@@ -102,8 +103,8 @@ async function addComment() {
         <h1>{{ recipe.title }}</h1>
         <p class="muted">{{ recipe.minutes }} минут · {{ recipe.servings }} порц. · {{ recipe.difficulty }}</p>
         <div class="d-flex flex-wrap gap-2">
-          <button class="btn btn-primary" type="button" :disabled="!!busy" :aria-pressed="saved" @click="toggleFavorite"><svg class="icon" aria-hidden="true"><use href="/assets/sprite.svg#bookmark" /></svg>{{ saved ? 'Сохранено' : 'Сохранить' }}</button>
-          <button class="btn btn-outline-primary" type="button" :disabled="!!busy" :aria-pressed="liked" @click="toggleLike"><svg class="icon" aria-hidden="true"><use href="/assets/sprite.svg#heart" /></svg>Нравится · {{ likes.length }}</button>
+          <button class="btn btn-primary" type="button" :disabled="!!busy" :aria-pressed="saved" @click="toggleFavorite"><SpriteIcon name="bookmark" />{{ saved ? 'Сохранено' : 'Сохранить' }}</button>
+          <button class="btn btn-outline-primary" type="button" :disabled="!!busy" :aria-pressed="liked" @click="toggleLike"><SpriteIcon name="heart" />Нравится · {{ likes.length }}</button>
         </div>
         <p class="mt-2" role="status" aria-live="polite">{{ status }}</p>
       </header>
