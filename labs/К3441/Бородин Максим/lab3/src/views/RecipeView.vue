@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, apiError } from '../api.js';
 import { useAuth } from '../composables/useAuth.js';
@@ -7,6 +7,11 @@ import { useAuth } from '../composables/useAuth.js';
 const route = useRoute();
 const router = useRouter();
 const { user, isLoggedIn } = useAuth();
+// отменяем чтение данных, если пользователь уже открыл другую страницу
+const controller = new AbortController();
+const { signal } = controller;
+onBeforeUnmount(() => controller.abort());
+
 const recipe = ref(null);
 const error = ref('');
 const status = ref('');
@@ -30,9 +35,9 @@ function requireLogin() {
 async function refreshSocial() {
   const { id, author } = recipe.value;
   const [savedResponse, likesResponse, followsResponse] = await Promise.all([
-    api.get('/favorites', { params: { recipeId: id } }),
-    api.get('/likes', { params: { recipeId: id } }),
-    api.get('/follows', { params: { author } }),
+    api.get('/favorites', { signal, params: { recipeId: id } }),
+    api.get('/likes', { signal, params: { recipeId: id } }),
+    api.get('/follows', { signal, params: { author } }),
   ]);
   favorites.value = savedResponse.data;
   likes.value = likesResponse.data;
@@ -40,23 +45,19 @@ async function refreshSocial() {
 }
 
 async function refreshComments() {
-  comments.value = (await api.get('/comments', { params: { recipeId: recipe.value.id } })).data;
+  comments.value = (await api.get('/comments', { signal, params: { recipeId: recipe.value.id } })).data;
 }
 
-async function loadRecipe() {
-  loading.value = true;
-  error.value = '';
-  recipe.value = null;
+onMounted(async () => {
   const id = Number(route.params.id);
   if (!Number.isInteger(id) || id < 1) { error.value = 'Неверный номер рецепта.'; loading.value = false; return; }
   try {
-    recipe.value = (await api.get(`/recipes/${id}`)).data;
+    recipe.value = (await api.get(`/recipes/${id}`, { signal })).data;
     await Promise.all([refreshSocial(), refreshComments()]);
-    document.title = `${recipe.value.title} — Вкусно вместе`;
-  } catch (cause) { error.value = apiError(cause); }
+    if (!signal.aborted) document.title = `${recipe.value.title} — Вкусно вместе`;
+  } catch (cause) { if (!signal.aborted) error.value = apiError(cause); }
   finally { loading.value = false; }
-}
-watch(() => route.params.id, loadRecipe, { immediate: true });
+});
 
 async function toggle(collection, records, fields) {
   if (!requireLogin()) return;
